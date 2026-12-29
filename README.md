@@ -143,6 +143,7 @@ They are at the top of `sistema-completo.ino`:
 | [`BLUSA-Component-Tests/examples/sistema-completo`](BLUSA-Component-Tests/examples/sistema-completo) | Program for the complete system |
 | [`BLUSA-Component-Tests/web`](BLUSA-Component-Tests/web) | Web page |
 | [`BLUSA-Component-Tests/examples`](BLUSA-Component-Tests/examples) | Separate tests for each component |
+| [`docs/images`](docs/images) | Photos of the build |
 | [`Blusa_report.pdf`](Blusa_report.pdf) | Seminar report |
 
 Some of the component tests were written for the LOLIN S3 (ESP32-S3), the board
@@ -156,8 +157,15 @@ used at the start of the project. Each sketch states its board and pins.
 | Same card used again after leaving | Verified on the model |
 | Automatic exit and closing | Verified on the model |
 | Counter after each entry and exit | Verified on the model |
-| Card not registered, car park full | Verified in simulation |
-| Adding and removing members | Verified in simulation |
+| Card not registered, car park full | Verified on the model |
+| Adding and removing members | Verified on the model |
+
+## Making of
+
+| Soldering the NFC module | 3D printing the parts |
+| :---: | :---: |
+| <img src="docs/images/soldering-nfc-module.jpg" alt="Soldering iron next to the red PN532 NFC module with its pin headers" height="420"> | <img src="docs/images/3d-printing-parts.jpg" alt="3D printer making a long white part with a hole at one end" height="420"> |
+| Pin headers on the PN532 reader | One of the printed parts of the model |
 
 ## Limitations and future work
 
