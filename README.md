@@ -6,6 +6,11 @@ itself, and a web page shows the free spaces and manages the member cards.
 
 Embedded Systems seminar project, 2026/2027.
 
+[![A toy bus enters the model car park and the web page goes from 4 to 3 free spaces](docs/images/car-entering.gif)](docs/video/demo.mp4)
+
+*A car entering, sped up. [Watch the full video](docs/video/demo.mp4), with the
+entry and the exit (33 s, no sound).*
+
 ## What it does
 
 - **Entry with NFC card.** When a car arrives, the display asks for the card.
@@ -145,7 +150,7 @@ They are at the top of `sistema-completo.ino`:
 | [`BLUSA-Component-Tests/examples/sistema-completo`](BLUSA-Component-Tests/examples/sistema-completo) | Program for the complete system |
 | [`BLUSA-Component-Tests/web`](BLUSA-Component-Tests/web) | Web page |
 | [`BLUSA-Component-Tests/examples`](BLUSA-Component-Tests/examples) | Separate tests for each component |
-| [`docs/images`](docs/images) | Photos of the build |
+| [`docs`](docs) | Photos of the build and demo video |
 | [`Blusa_report.pdf`](Blusa_report.pdf) | Seminar report |
 
 Some of the component tests were written for the LOLIN S3 (ESP32-S3), the board
@@ -169,11 +174,10 @@ used at the start of the project. Each sketch states its board and pins.
 | <img src="docs/images/soldering-nfc-module.jpg" alt="Soldering iron next to the red PN532 NFC module with its pin headers" height="420"> | <img src="docs/images/3d-printing-parts.jpg" alt="3D printer making a long white part with a hole at one end" height="420"> |
 | Pin headers on the PN532 reader | One of the printed parts of the model |
 
-## Limitations and future work
+## Limitations
 
-- **No remote access yet.** The ESP32-H2 has no Wi-Fi, so the page works over
-  USB. The original plan was Wi-Fi monitoring on an ESP32-S3; the page could also
-  be adapted to Bluetooth LE, which the ESP32-H2 supports.
+- **No remote access.** The ESP32-H2 has no Wi-Fi, so the page works over USB, on
+  the computer the board is connected to.
 - **The counter does not know which space is occupied**, only how many are.
 - **Card security is basic.** Members are identified by the card number (UID),
   which can be cloned.

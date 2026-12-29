@@ -35,9 +35,6 @@ sensor keeps its own `ECHO`. The program reads the `ECHO` pins one at a time.
 To stop one lane from hearing the other one's echo, the sensors of different
 lanes must point in separate directions or be more than about 50 cm apart.
 
-If more pins are ever needed, a
-PCF8574 I2C expander can be added to the bus on pins 12 and 22.
-
 ## Power supply
 
 - HC-SR04: `VCC` to 5 V, `ECHO` straight to its pin. At 5 V the `ECHO` output can

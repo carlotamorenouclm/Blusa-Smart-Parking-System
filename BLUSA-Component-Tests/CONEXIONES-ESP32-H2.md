@@ -114,12 +114,9 @@ To bring the sensors and servos to their place on the 3D-printed parts, extend
 them with male-to-female wires and bundle them by lane (tape or cable ties).
 Label each `ECHO` wire with its sensor (S1–S4): they are the easiest to mix up.
 
-## 5. Free pins and extensions
+## 5. Free pins
 
 - Pin `4` is free. Pin `23` (UART0 RX) is also free, but only as an input.
-- For more outputs: **PCF8574** expander on the I2C bus (12/22).
-- **Wi-Fi:** the ESP32-H2 **has no Wi-Fi** (only Bluetooth LE and 802.15.4).
-  Remote monitoring would need the LOLIN S3 (ESP32-S3) or Bluetooth LE.
 
 ## 6. Checks before powering on
 
