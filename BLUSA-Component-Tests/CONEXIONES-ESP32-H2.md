@@ -11,8 +11,8 @@ part with the sketches in `examples/`.
 
 ```text
    ESP32-H2 (powered over USB)
-     5V  ──── +5V rail: both servos (+), HC-SR04 S1..S4 (VCC)
-     3V3 ──── PN532 VCC, OLED VCC
+     5V  ──── HC-SR04 S1..S4 (VCC)
+     3V3 ──── both servos (+), PN532 VCC, OLED VCC
      G   ──── GND rail: servos (−), HC-SR04, PN532 and OLED (GND)
      12  ──── SDA (PN532 + OLED)
      22  ──── SCL (PN532 + OLED)
@@ -26,8 +26,9 @@ part with the sketches in `examples/`.
      14  ◄─── ECHO S4  (exit passage)
 ```
 
-Both servos and the sensors share the current of the USB port. If the board
-restarts when a barrier moves, try another port or a USB charger.
+The servos share the `3V3` pin with the PN532 and the OLED. If the board restarts
+or the reader stops when a barrier moves, the servos are making that voltage
+drop: try powering them from the `5V` pin.
 
 ## 2. Wiring table by component
 
@@ -66,7 +67,7 @@ or remove them, because they would reach the H2 pins.
 | Servo wire | Entry servo | Exit servo |
 | --- | --- | --- |
 | Signal (orange/yellow) | `10` | `11` |
-| `+` (red) | +5V rail | +5V rail |
+| `+` (red) | `3V3` | `3V3` |
 | `−` (brown) | GND rail | GND rail |
 
 ### HC-SR04 (four sensors)
@@ -90,8 +91,8 @@ output up to 5 V on `ECHO`, and the ESP32-H2 inputs are rated for 3.3 V.
 Assemble and test in blocks, using the example for each one, before moving on
 to the next. That way, if something fails, you know what broke it.
 
-1. **Grounds and power**: +5V and GND rails on the breadboard, wired to the
-   board's `5V` and `G` pins.
+1. **Grounds and power**: 5V, 3V3 and GND rails on the breadboard, wired to
+   the board's `5V`, `3V3` and `G` pins.
 2. **PN532 + OLED** on I2C → test with `examples/nfc-pn532`.
 3. **Servos** → test with `examples/nfc-servos` (commands `e` and `s`).
 4. **S1 and S2** (entry lane).
@@ -124,8 +125,8 @@ Label each `ECHO` wire with its sensor (S1–S4): they are the easiest to mix up
 
 - [ ] All `GND` connected: board, servos, sensors, PN532, OLED.
 - [ ] Each `ECHO` goes to its own pin.
-- [ ] PN532 and OLED at `3V3`, not 5 V.
+- [ ] PN532, OLED and servos at `3V3`; HC-SR04 at `5V`.
 - [ ] No wires on pins 2, 3, 8, 9, 25, 26, 27.
-- [ ] With a multimeter: no continuity between +5V and GND.
+- [ ] With a multimeter: no continuity between 5V and GND, or between 3V3 and GND.
 
 Then plug in the USB and open the Serial Monitor at 115200.

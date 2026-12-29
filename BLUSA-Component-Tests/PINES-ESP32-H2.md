@@ -42,8 +42,7 @@ PCF8574 I2C expander can be added to the bus on pins 12 and 22.
 
 - HC-SR04: `VCC` to 5 V, `ECHO` straight to its pin. At 5 V the `ECHO` output can
   exceed the 3.3 V that the ESP32-H2 inputs are rated for.
-- Servos: from the board's `5V` pin, which takes its power from the USB.
-- PN532: at 3.3 V.
+- Servos, PN532 and OLED: from the board's `3V3` pin.
 - All `GND` connected together.
 
 > Check the silkscreen of your board to make sure pins 0, 1, 13, 14, 23 and 24

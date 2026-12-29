@@ -3,7 +3,7 @@
 //
 //   Entry servo signal -> pin 10
 //   Exit servo signal  -> pin 11
-//   Servos + (red)     -> 5V
+//   Servos + (red)     -> 3V3
 //   Servos - (brown)   -> G
 //
 // On startup it runs an automatic test:

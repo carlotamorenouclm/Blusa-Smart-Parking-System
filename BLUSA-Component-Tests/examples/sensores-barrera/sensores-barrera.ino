@@ -3,7 +3,7 @@
 //
 //   S1 (arrival): TRIG -> 5          ECHO -> 0
 //   S2 (passage): TRIG -> 24 ("TX")  ECHO -> 1
-//   Entry servo: signal -> 10, + -> 5V, - -> common GND
+//   Entry servo: signal -> 10, + -> 3V3, - -> common GND
 //
 // How it works:
 //   - S1 detects a car: the barrier opens.

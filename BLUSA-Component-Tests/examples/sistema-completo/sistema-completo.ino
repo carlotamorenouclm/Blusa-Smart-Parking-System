@@ -7,7 +7,7 @@
 //   S2 entry passage:  TRIG -> 24   ECHO -> 1
 //   S3 exit arrival:   TRIG -> 5    ECHO -> 13
 //   S4 exit passage:   TRIG -> 24   ECHO -> 14
-//   Entry servo -> 10    Exit servo -> 11    (+ to 5V)
+//   Entry servo -> 10    Exit servo -> 11    (+ to 3V3)
 //   All GND connected together.
 //
 // ENTRY: S1 sees a car -> the display asks for the card.

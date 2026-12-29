@@ -57,7 +57,8 @@ flowchart LR
 | SH1106 128×64 OLED display (I2C) | 1 | Messages for the driver |
 | USB data cable | 1 | Power and connection to the web page |
 
-Everything is powered from the board's USB connection.
+Everything is powered from the board's USB connection: the servos, the display and
+the NFC reader from the `3V3` pin, and the ultrasonic sensors from the `5V` pin.
 
 ### Pins
 
@@ -135,7 +136,7 @@ They are at the top of `sistema-completo.ino`:
 | A barrier opens with no car | Something is in front of the arrival sensor, such as a cable. Move it or lower the distance |
 | A barrier stays open | The passage sensor has not seen the car. Barriers do not close on a timer: send `c` from the Serial Monitor (115200) |
 | The page does not connect | Close the Serial Monitor and any other tab with the page open |
-| The board restarts when a barrier moves | The USB port is not giving enough current: try another port or a USB charger |
+| The board restarts or the NFC reader stops when a barrier moves | The servos share the `3V3` pin with the reader and can make its voltage drop. Try powering them from the `5V` pin |
 
 ## Repository structure
 
