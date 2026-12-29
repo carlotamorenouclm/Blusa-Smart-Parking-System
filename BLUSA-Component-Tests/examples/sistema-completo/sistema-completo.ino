@@ -3,11 +3,11 @@
 // Libraries: Adafruit PN532, Adafruit SH110X and Adafruit GFX.
 //
 //   PN532 and OLED SH1106 (I2C): SDA -> 12, SCL -> 22, VCC -> 3V3
-//   S1 entry arrival:  TRIG -> 5    ECHO -> divider -> 0
-//   S2 entry passage:  TRIG -> 24   ECHO -> divider -> 1
-//   S3 exit arrival:   TRIG -> 5    ECHO -> divider -> 13
-//   S4 exit passage:   TRIG -> 24   ECHO -> divider -> 14
-//   Entry servo -> 10    Exit servo -> 11    (+ to external 5 V)
+//   S1 entry arrival:  TRIG -> 5    ECHO -> 0
+//   S2 entry passage:  TRIG -> 24   ECHO -> 1
+//   S3 exit arrival:   TRIG -> 5    ECHO -> 13
+//   S4 exit passage:   TRIG -> 24   ECHO -> 14
+//   Entry servo -> 10    Exit servo -> 11    (+ to 5V)
 //   All GND connected together.
 //
 // ENTRY: S1 sees a car -> the display asks for the card.

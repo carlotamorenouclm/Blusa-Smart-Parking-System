@@ -1,9 +1,9 @@
 // BLUSA - Test: a car approaches and the entry barrier opens
 // Board: "ESP32H2 Dev Module", USB CDC On Boot: Enabled. No libraries.
 //
-//   S1 (arrival): TRIG -> 5          ECHO -> divider -> 0
-//   S2 (passage): TRIG -> 24 ("TX")  ECHO -> divider -> 1
-//   Entry servo: signal -> 10, + -> external 5 V, - -> common GND
+//   S1 (arrival): TRIG -> 5          ECHO -> 0
+//   S2 (passage): TRIG -> 24 ("TX")  ECHO -> 1
+//   Entry servo: signal -> 10, + -> 5V, - -> common GND
 //
 // How it works:
 //   - S1 detects a car: the barrier opens.

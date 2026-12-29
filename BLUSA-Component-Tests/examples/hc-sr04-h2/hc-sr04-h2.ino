@@ -1,10 +1,9 @@
 // BLUSA - Test of S1 and S2 (HC-SR04, entry lane) on the ESP32-H2
 // Board: "ESP32H2 Dev Module", USB CDC On Boot: Enabled. No libraries.
 //
-//   S1 (arrival): TRIG -> pin 5          ECHO -> divider -> pin 0
-//   S2 (passage): TRIG -> pin 24 ("TX")  ECHO -> divider -> pin 1
+//   S1 (arrival): TRIG -> pin 5          ECHO -> pin 0
+//   S2 (passage): TRIG -> pin 24 ("TX")  ECHO -> pin 1
 //   VCC -> 5 V    GND -> common GND with the board
-//   Divider: ECHO --[2.2k]--*--[3.3k]-- GND, and from point * to the pin.
 //
 // Serial Monitor at 115200.
 

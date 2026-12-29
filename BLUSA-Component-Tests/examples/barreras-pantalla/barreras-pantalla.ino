@@ -5,7 +5,7 @@
 //   OLED SH1106 (I2C):  VCC -> 3V3, GND -> G, SDA -> 12, SCK -> 22  (0x3C)
 //   Entry servo:        signal -> 10
 //   Exit servo:         signal -> 11
-//   Servos + -> 5 V from the external supply; servos - -> supply GND AND board G
+//   Servos + -> 5V; servos - -> G
 //
 // How it works:
 //   - Authorized card     -> "ACCESS GRANTED" and the ENTRY opens.

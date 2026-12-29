@@ -3,8 +3,8 @@
 //
 //   Entry servo signal -> pin 10
 //   Exit servo signal  -> pin 11
-//   Servos + (red)     -> 5 V from the external supply
-//   Servos - (brown)   -> supply GND AND board pin G (common ground)
+//   Servos + (red)     -> 5V
+//   Servos - (brown)   -> G
 //
 // On startup it runs an automatic test:
 //   1) moves only the ENTRY   (0 -> 90 -> 0)

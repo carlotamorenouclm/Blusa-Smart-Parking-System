@@ -1,8 +1,8 @@
 // BLUSA - Test: distances of the exit sensors (S3 and S4)
 // Board: "ESP32H2 Dev Module", USB CDC On Boot: Enabled. No libraries.
 //
-//   S3 (arrival): TRIG -> 5     ECHO -> divider -> 13
-//   S4 (passage): TRIG -> 24    ECHO -> divider -> 14
+//   S3 (arrival): TRIG -> 5     ECHO -> 13
+//   S4 (passage): TRIG -> 24    ECHO -> 14
 //
 // Does not move the barriers. Use it to see at what distance the cables
 // show up and to choose EXIT_ARRIVAL_CM and PASSAGE_CM in sistema-completo.

@@ -4,42 +4,30 @@ Assembly guide for the whole system (both lanes) on the model. It uses the pin
 assignment in [PINES-ESP32-H2.md](PINES-ESP32-H2.md), already tested part by
 part with the sketches in `examples/`.
 
-> Assemble **with no USB or power supply connected**. Connect the power only
-> at the end, after checking the wiring (section 6).
+> Assemble **with the USB disconnected**. Connect it only at the end, after
+> checking the wiring (section 6).
 
 ## 1. General diagram
 
 ```text
-                     EXTERNAL 5 V SUPPLY (≥ 2 A)
-                        +5V │        │ GND
-            ┌───────────────┘        └───────────────┐
-            │  +5V rail                      GND rail │  (breadboard)
-            │   ├─ Entry servo    (+)                 ├─ Entry servo    (−)
-            │   ├─ Exit servo     (+)                 ├─ Exit servo     (−)
-            │   ├─ HC-SR04 S1..S4 (VCC)               ├─ HC-SR04 S1..S4 (GND)
-            │   └─ Capacitor 470–1000 µF (+)          ├─ Capacitor (−)
-            │                                         ├─ ECHO dividers (3.3 kΩ)
-            │                                         ├─ Buzzer (−)
-            │                                         └─ ESP32-H2 pin G  ◄── COMMON GROUND
-            │
    ESP32-H2 (powered over USB)
+     5V  ──── +5V rail: both servos (+), HC-SR04 S1..S4 (VCC)
      3V3 ──── PN532 VCC, OLED VCC
-     G   ──── PN532 GND, OLED GND, GND rail
+     G   ──── GND rail: servos (−), HC-SR04, PN532 and OLED (GND)
      12  ──── SDA (PN532 + OLED)
      22  ──── SCL (PN532 + OLED)
      10  ──── entry servo signal
      11  ──── exit servo signal
-      4  ──[1 kΩ]── buzzer (+)
       5  ──── TRIG S1 and TRIG S3    (TRIG_A)
      24  ──── TRIG S2 and TRIG S4    (TRIG_B)
-      0  ◄─[divider]── ECHO S1  (entry arrival)
-      1  ◄─[divider]── ECHO S2  (entry passage)
-     13  ◄─[divider]── ECHO S3  (exit arrival)
-     14  ◄─[divider]── ECHO S4  (exit passage)
+      0  ◄─── ECHO S1  (entry arrival)
+      1  ◄─── ECHO S2  (entry passage)
+     13  ◄─── ECHO S3  (exit arrival)
+     14  ◄─── ECHO S4  (exit passage)
 ```
 
-**Do not connect** the external supply's `+5V` to the board's `5V` pin while
-the board is plugged in over USB: only the **grounds** are joined.
+Both servos and the sensors share the current of the USB port. If the board
+restarts when a barrier moves, try another port or a USB charger.
 
 ## 2. Wiring table by component
 
@@ -53,7 +41,7 @@ the board is plugged in over USB: only the **grounds** are joined.
 | `SCL` | `22` | |
 | Switches | — | I2C mode: `SEL0 = ON`, `SEL1 = OFF` |
 
-### I2C OLED display (0.96" SSD1306, if used)
+### I2C OLED display (SH1106, 128×64)
 
 It shares the bus with the PN532, so it uses no extra pins. Address `0x3C`,
 different from the PN532's (`0x24`).
@@ -78,15 +66,12 @@ or remove them, because they would reach the H2 pins.
 | Servo wire | Entry servo | Exit servo |
 | --- | --- | --- |
 | Signal (orange/yellow) | `10` | `11` |
-| `+` (red) | external +5V rail | external +5V rail |
+| `+` (red) | +5V rail | +5V rail |
 | `−` (brown) | GND rail | GND rail |
-
-Place the 470–1000 µF capacitor between +5V and GND **close to the servos**,
-respecting the polarity (the stripe is the `−`).
 
 ### HC-SR04 (four sensors)
 
-| Sensor | Position | `VCC` | `GND` | `TRIG` | `ECHO` (through divider) |
+| Sensor | Position | `VCC` | `GND` | `TRIG` | `ECHO` |
 | --- | --- | --- | --- | --- | --- |
 | S1 | Arrival, entry | +5V | GND | `5` | `0` |
 | S2 | Passage, entry | +5V | GND | `24` | `1` |
@@ -97,33 +82,20 @@ The `TRIG` pins are wired directly (3.3 V is enough to fire them). S1 and S3
 share a wire from pin `5`; S2 and S4 share one from pin `24`. Place S1/S2 and
 S3/S4 pointing in different directions or more than ~50 cm apart.
 
-Each `ECHO` has **its own** divider (you need 4 × 2.2 kΩ and 4 × 3.3 kΩ):
-
-```text
-ECHO ──[ 2.2 kΩ ]──●──[ 3.3 kΩ ]── GND
-                   │
-                   └── GPIO (0, 1, 13 or 14)       ≈ 3.0 V when high
-```
-
-### Buzzer
-
-| Buzzer | Connection |
-| --- | --- |
-| `+` | pin `4` through 1 kΩ |
-| `−` | GND |
+Each `ECHO` goes straight to its own pin. Note that an HC-SR04 powered at 5 V can
+output up to 5 V on `ECHO`, and the ESP32-H2 inputs are rated for 3.3 V.
 
 ## 3. Recommended assembly order
 
 Assemble and test in blocks, using the example for each one, before moving on
 to the next. That way, if something fails, you know what broke it.
 
-1. **Grounds and power**: +5V and GND rails on the breadboard, capacitor, and
-   the wire from the board's `G` to the GND rail.
+1. **Grounds and power**: +5V and GND rails on the breadboard, wired to the
+   board's `5V` and `G` pins.
 2. **PN532 + OLED** on I2C → test with `examples/nfc-pn532`.
 3. **Servos** → test with `examples/nfc-servos` (commands `e` and `s`).
-4. **Buzzer** → `examples/buzzer`.
-5. **S1 and S2** (entry lane) with their dividers.
-6. **S3 and S4** (exit lane) with their dividers.
+4. **S1 and S2** (entry lane).
+5. **S3 and S4** (exit lane).
 
 The `hc-sr04` and `ultrasonidos-led` examples still use the LOLIN S3 pins
 (5/6, 7/8…): to test the sensors on the H2, change the pins to the ones in this
@@ -133,11 +105,7 @@ table or use the final firmware.
 
 | Part | Quantity |
 | --- | ---: |
-| 2.2 kΩ resistor | 4 |
-| 3.3 kΩ resistor | 4 |
-| 1 kΩ resistor (buzzer) | 1 |
-| Electrolytic capacitor 470–1000 µF, ≥ 10 V | 1 |
-| 5 V supply ≥ 2 A (with connector or terminals for the breadboard) | 1 |
+| USB data cable | 1 |
 | Male-to-female wires (sensors on the 3D-printed parts) | ~20 |
 | Male-to-male wires | ~20 |
 
@@ -147,21 +115,17 @@ Label each `ECHO` wire with its sensor (S1–S4): they are the easiest to mix up
 
 ## 5. Free pins and extensions
 
-- Only pin `23` (UART0 RX) is left, and only as an input.
-- Red/green LEDs or other outputs: **PCF8574** expander on the I2C bus (12/22).
+- Pin `4` is free. Pin `23` (UART0 RX) is also free, but only as an input.
+- For more outputs: **PCF8574** expander on the I2C bus (12/22).
 - **Wi-Fi:** the ESP32-H2 **has no Wi-Fi** (only Bluetooth LE and 802.15.4).
-  The remote monitoring described in the README needs the LOLIN S3 (ESP32-S3)
-  or has to be done over Bluetooth LE.
+  Remote monitoring would need the LOLIN S3 (ESP32-S3) or Bluetooth LE.
 
 ## 6. Checks before powering on
 
-- [ ] All `GND` connected: board, supply, servos, sensors, PN532, OLED.
-- [ ] No `ECHO` goes straight to the board: they all go through their divider.
+- [ ] All `GND` connected: board, servos, sensors, PN532, OLED.
+- [ ] Each `ECHO` goes to its own pin.
 - [ ] PN532 and OLED at `3V3`, not 5 V.
-- [ ] The external +5V does **not** go to the board's `5V` pin.
-- [ ] Capacitor with the correct polarity.
 - [ ] No wires on pins 2, 3, 8, 9, 25, 26, 27.
 - [ ] With a multimeter: no continuity between +5V and GND.
 
-Then: first turn on the external supply (servos still), then plug in the USB
-and open the Serial Monitor at 115200.
+Then plug in the USB and open the Serial Monitor at 115200.

@@ -1,13 +1,12 @@
 // BLUSA - Test of the four HC-SR04 sensors (S1..S4) on the ESP32-H2
 // Board: "ESP32H2 Dev Module", USB CDC On Boot: Enabled. No libraries.
 //
-//   S1 (arrival, entry): TRIG -> pin 5          ECHO -> divider -> pin 0
-//   S2 (passage, entry): TRIG -> pin 24 ("TX")  ECHO -> divider -> pin 1
-//   S3 (arrival, exit):  TRIG -> pin 5          ECHO -> divider -> pin 13
-//   S4 (passage, exit):  TRIG -> pin 24 ("TX")  ECHO -> divider -> pin 14
+//   S1 (arrival, entry): TRIG -> pin 5          ECHO -> pin 0
+//   S2 (passage, entry): TRIG -> pin 24 ("TX")  ECHO -> pin 1
+//   S3 (arrival, exit):  TRIG -> pin 5          ECHO -> pin 13
+//   S4 (passage, exit):  TRIG -> pin 24 ("TX")  ECHO -> pin 14
 //   S1/S3 and S2/S4 share TRIG: they fire together and one ECHO is read.
 //   VCC -> 5 V    GND -> common GND with the board
-//   Divider: ECHO --[2.2k]--*--[3.3k]-- GND, and from point * to the pin.
 //
 // Serial Monitor at 115200.
 

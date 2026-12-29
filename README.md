@@ -55,9 +55,9 @@ flowchart LR
 | HC-SR04 ultrasonic sensor | 4 | Arrival and passage, two per lane |
 | Servo motor (SG90 or similar) | 2 | Entry and exit barriers |
 | SH1106 128×64 OLED display (I2C) | 1 | Messages for the driver |
-| 2.2 kΩ and 3.3 kΩ resistors | 4 of each | Voltage dividers for the `ECHO` signals |
-| 470–1000 µF capacitor | 1 | Stabilises the servo supply |
-| External 5 V supply, 2 A or more | 1 | Servos and ultrasonic sensors |
+| USB data cable | 1 | Power and connection to the web page |
+
+Everything is powered from the board's USB connection.
 
 ### Pins
 
@@ -66,13 +66,14 @@ flowchart LR
 | I2C `SDA` / `SCL` (PN532 and OLED) | 12 / 22 |
 | `TRIG` of S1 (entry arrival) and S3 (exit arrival) | 5 |
 | `TRIG` of S2 (entry passage) and S4 (exit passage) | 24 |
-| `ECHO` of S1 / S2 / S3 / S4, each through its divider | 0 / 1 / 13 / 14 |
+| `ECHO` of S1 / S2 / S3 / S4 | 0 / 1 / 13 / 14 |
 | Entry servo / exit servo | 10 / 11 |
 
 > [!WARNING]
-> The HC-SR04 `ECHO` output is 5 V and the ESP32-H2 only accepts 3.3 V: always
-> use the dividers. Power the PN532 and the OLED at 3.3 V, and connect all the
-> grounds together.
+> In this model `ECHO` is wired straight to the board. The ESP32-H2 inputs are
+> rated for 3.3 V, and an HC-SR04 powered at 5 V can output up to 5 V on `ECHO`,
+> which may damage them. Power the PN532 and the OLED at 3.3 V, and connect all
+> the grounds together.
 
 Full diagram, assembly order and checklist: [wiring guide](BLUSA-Component-Tests/CONEXIONES-ESP32-H2.md).
 Reasons behind the pin choice: [pin assignment](BLUSA-Component-Tests/PINES-ESP32-H2.md).
@@ -134,7 +135,7 @@ They are at the top of `sistema-completo.ino`:
 | A barrier opens with no car | Something is in front of the arrival sensor, such as a cable. Move it or lower the distance |
 | A barrier stays open | The passage sensor has not seen the car. Barriers do not close on a timer: send `c` from the Serial Monitor (115200) |
 | The page does not connect | Close the Serial Monitor and any other tab with the page open |
-| The board restarts when a barrier moves | Power the servos from the external 5 V supply and add the capacitor |
+| The board restarts when a barrier moves | The USB port is not giving enough current: try another port or a USB charger |
 
 ## Repository structure
 
@@ -175,8 +176,6 @@ used at the start of the project. Each sketch states its board and pins.
 - **The counter does not know which space is occupied**, only how many are.
 - **Card security is basic.** Members are identified by the card number (UID),
   which can be cloned.
-- **The buzzer** has a pin reserved and its own test, but the complete system
-  does not use it yet.
 
 This is a demonstration model. Ultrasonic sensors alone are not enough to
 guarantee the safety of people or vehicles at a real barrier.
