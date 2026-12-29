@@ -1,95 +1,174 @@
-# BLUSA — Smart Parking Management System
+# BLUSA — Smart Parking System
 
-**An ESP32-S3-based prototype for automated parking access, NFC authentication, occupancy tracking, and Wi-Fi monitoring.**
+A working scale model of an automated car park, built around an **ESP32-H2**.
+Members open the entry barrier with an NFC card, the exit barrier opens by
+itself, and a web page shows the free spaces and manages the member cards.
 
-> **Project status:** In development. This README describes the planned prototype; features and connections will be updated as they are implemented and tested.
+Embedded Systems seminar project, 2026/2027.
 
-## Overview
+## What it does
 
-BLUSA is an educational embedded-systems project built around the **LOLIN S3 development board (ESP32-S3)**. It uses two separate access lanes—one for entry and one for exit—to manage parking occupancy and provide information about available spaces.
+- **Entry with NFC card.** When a car arrives, the display asks for the card.
+  Only members can enter.
+- **Automatic exit.** The exit barrier opens when a car approaches.
+- **Safe closing.** Each barrier closes once its second sensor has seen the car
+  pass, and goes back up if a car appears underneath.
+- **Space counter.** The model has 4 spaces. When it is full, the entry stays
+  closed and the exit keeps working.
+- **Web page.** Shows the free spaces and the state of the barriers, and adds or
+  removes member cards.
+- **Persistent memory.** Members and occupied spaces are kept when the board is
+  powered off.
 
-At the entrance, users present an authorized NFC card before the barrier can open. At the exit, the barrier opens when a vehicle is detected. Ultrasonic sensors monitor the approach and passage of vehicles, and the controller updates the occupancy counter after a confirmed movement.
+## How it works
 
-The ESP32-S3's built-in Wi-Fi will make parking information available through a remote monitoring interface.
+Each lane has two ultrasonic sensors: one detects the car arriving and the
+other detects it passing under the barrier.
 
-## Planned features
-
-- **NFC entry authentication** using a PN532 reader and compatible cards.
-- **Two independent automatic barriers**, controlled by servo motors.
-- **Vehicle detection** using four HC-SR04 ultrasonic sensors (two per lane).
-- **Occupancy tracking** based on confirmed entries and exits.
-- **Capacity control** to reject new entries when the parking area is full.
-- **Local status display** using an LCD or OLED screen (model to be selected).
-- **Audible feedback** using a buzzer.
-- **Remote status monitoring** over the ESP32-S3's integrated Wi-Fi.
-
-## How it is intended to work
-
-### Entry lane
-
-1. The first ultrasonic sensor detects an approaching vehicle.
-2. The driver presents an NFC card to the PN532 reader.
-3. The controller checks card authorization and parking availability.
-4. If access is permitted, the entrance barrier opens.
-5. The second ultrasonic sensor helps confirm vehicle passage.
-6. Once the passage is complete and the lane is clear, the barrier closes and occupancy is updated.
-
-### Exit lane
-
-1. The third ultrasonic sensor detects a vehicle approaching the exit.
-2. The exit barrier opens automatically.
-3. The fourth ultrasonic sensor helps confirm passage.
-4. Once the passage is complete and the lane is clear, the barrier closes and occupancy is updated.
-
-### Occupancy calculation
-
-```text
-Available spaces = Total capacity - Occupied spaces
+```mermaid
+flowchart LR
+    subgraph Entry
+        A[S1 detects a car] --> B{Free spaces?}
+        B -- No --> F[PARKING FULL]
+        B -- Yes --> C[TAP YOUR CARD]
+        C --> D{Member?}
+        D -- No --> G[ACCESS DENIED]
+        G --> C
+        D -- Yes --> E[Barrier opens]
+        E --> H[S2 sees it pass]
+        H --> I[Barrier closes<br/>one space less]
+    end
+    subgraph Exit
+        J[S3 detects a car] --> K[Barrier opens]
+        K --> L[S4 sees it pass]
+        L --> M[Barrier closes<br/>one space more]
+    end
 ```
-
-The planned software will register at most one entry or exit per completed access cycle and keep occupancy between zero and the configured maximum capacity.
 
 ## Hardware
 
 | Component | Quantity | Purpose |
-|---|---:|---|
-| LOLIN S3 (ESP32-S3) | 1 | Main controller and built-in Wi-Fi |
-| PN532 NFC reader | 1 | Entrance authentication |
-| NFC cards/tags | As needed | User identification |
-| HC-SR04 ultrasonic sensors | 4 | Approach and passage detection |
-| Servo motors | 2 | Entrance and exit barriers |
-| LCD or OLED display | 1 | Local system status |
-| Buzzer | 1 | Audible notifications |
-| Regulated power supply | As needed | Power for the board and peripherals |
-| Jumper wires, resistors, prototyping materials | As needed | Assembly and electrical interfacing |
+| --- | ---: | --- |
+| ESP32-H2 development board | 1 | Controller |
+| PN532 NFC reader (I2C mode) | 1 | Reads the member cards |
+| NFC cards, ISO 14443A (MIFARE, NTAG) | As needed | Member identification |
+| HC-SR04 ultrasonic sensor | 4 | Arrival and passage, two per lane |
+| Servo motor (SG90 or similar) | 2 | Entry and exit barriers |
+| SH1106 128×64 OLED display (I2C) | 1 | Messages for the driver |
+| 2.2 kΩ and 3.3 kΩ resistors | 4 of each | Voltage dividers for the `ECHO` signals |
+| 470–1000 µF capacitor | 1 | Stabilises the servo supply |
+| External 5 V supply, 2 A or more | 1 | Servos and ultrasonic sensors |
 
-**Electrical considerations:** ESP32-S3 GPIO uses **3.3 V logic**. Standard 5 V HC-SR04 ECHO outputs must be level-shifted or divided to a safe input level. Servo motors should be powered from a suitable supply rather than directly from a GPIO pin, with a common ground between their supply and the controller. Final wiring and power requirements depend on the exact module variants.
+### Pins
 
-## Software architecture (planned)
+| Signal | ESP32-H2 pin |
+| --- | ---: |
+| I2C `SDA` / `SCL` (PN532 and OLED) | 12 / 22 |
+| `TRIG` of S1 (entry arrival) and S3 (exit arrival) | 5 |
+| `TRIG` of S2 (entry passage) and S4 (exit passage) | 24 |
+| `ECHO` of S1 / S2 / S3 / S4, each through its divider | 0 / 1 / 13 / 14 |
+| Entry servo / exit servo | 10 / 11 |
 
-The firmware will organize each lane as a state machine, with states for vehicle detection, authorization where applicable, barrier operation, passage verification, and occupancy updates. Shared occupancy data will be presented on the local display and through Wi-Fi.
+> [!WARNING]
+> The HC-SR04 `ECHO` output is 5 V and the ESP32-H2 only accepts 3.3 V: always
+> use the dividers. Power the PN532 and the OLED at 3.3 V, and connect all the
+> grounds together.
 
-Implementation choices—including the programming framework, PN532 interface (I2C/SPI/UART), display model, GPIO assignments, Wi-Fi interface, and counter persistence—will be documented once finalized.
+Full diagram, assembly order and checklist: [wiring guide](BLUSA-Component-Tests/CONEXIONES-ESP32-H2.md).
+Reasons behind the pin choice: [pin assignment](BLUSA-Component-Tests/PINES-ESP32-H2.md).
 
 ## Getting started
 
-The hardware design and firmware are still being developed. A verified wiring diagram, setup instructions, required libraries or dependencies, build and upload steps, and configuration guidance will be added after the first working implementation.
+### 1. Load the program
 
-**Do not connect 5 V signals directly to ESP32-S3 GPIO pins.** Check the actual voltage and current requirements of each component before powering the prototype.
+1. In Arduino IDE, install **esp32 by Espressif Systems** (3.x) from the Boards
+   Manager.
+2. Install these libraries with their dependencies: **Adafruit PN532**,
+   **Adafruit SH110X** and **Adafruit GFX**.
+3. Open [`sistema-completo.ino`](BLUSA-Component-Tests/examples/sistema-completo/sistema-completo.ino).
+4. In **Tools**, select the board **ESP32H2 Dev Module** and set
+   **USB CDC On Boot: Enabled**.
+5. Press **Upload**. The display shows `Welcome` and the free spaces.
 
-## Testing plan
+The first time it runs, the program registers one sample member. Remove it from
+the web page if that card is not yours, or change `FIRST_MEMBER` before
+uploading.
 
-- Authorized and unauthorized NFC card checks.
-- Vehicle approach and passage detection in both lanes.
-- Independent entrance and exit barrier operation.
-- One-count-per-vehicle occupancy updates.
-- Full-capacity entry rejection while preserving exit operation.
-- Local display, buzzer, and Wi-Fi status updates.
-- Recovery behavior after interrupted movements or controller resets.
+### 2. Open the web page
 
-This is a **demonstration prototype**, not a safety-certified barrier controller. Ultrasonic detection alone is not sufficient for real-world vehicle or pedestrian safety.
+The page needs no installation, server or internet connection.
 
-## Documentation
+1. Connect the board to the computer by USB and close the Arduino Serial Monitor:
+   only one program can use the port.
+2. Download the repository and open
+   [`web/index.html`](BLUSA-Component-Tests/web/index.html) in **Chrome or Edge**.
+   Safari and Firefox are not supported, and neither are phones.
+3. Press **Connect** and choose the board.
 
-The seminar report will cover the system overview, hardware components, software development, implementation, tests, and results. Diagrams and photos can be added to this repository as the project progresses.
+| To… | Do this |
+| --- | --- |
+| Add a member | Type the name, press **Read card**, tap the card and press **Add member** |
+| Remove a member | Press **Remove** and then **Confirm removal** |
+| Correct the counter | Use the **−** and **+** buttons if cars were moved by hand |
 
+The car park keeps working without the computer as long as the board has power.
+
+## Settings
+
+They are at the top of `sistema-completo.ino`:
+
+| Constant | Value | Meaning |
+| --- | ---: | --- |
+| `CAPACITY` | 4 | Number of parking spaces |
+| `ENTRY_ARRIVAL_CM` | 15 | Distance at which S1 detects a car |
+| `EXIT_ARRIVAL_CM` | 7 | Distance at which S3 detects a car |
+| `PASSAGE_CM` | 8 | Distance at which S2 and S4 detect a car |
+| `ENTRY_ANGLE_CLOSED`, `EXIT_ANGLE_CLOSED` | 0 | Servo angle with the barrier down |
+| `ANGLE_OPEN` | 90 | Servo angle with the barrier up |
+
+## Troubleshooting
+
+| Problem | What to check |
+| --- | --- |
+| `ERROR NFC READER` on the display | PN532 wires and switches in I2C mode. It recovers by itself when it responds again |
+| A barrier opens with no car | Something is in front of the arrival sensor, such as a cable. Move it or lower the distance |
+| A barrier stays open | The passage sensor has not seen the car. Barriers do not close on a timer: send `c` from the Serial Monitor (115200) |
+| The page does not connect | Close the Serial Monitor and any other tab with the page open |
+| The board restarts when a barrier moves | Power the servos from the external 5 V supply and add the capacitor |
+
+## Repository structure
+
+| Path | Contents |
+| --- | --- |
+| [`BLUSA-Component-Tests/examples/sistema-completo`](BLUSA-Component-Tests/examples/sistema-completo) | Program for the complete system |
+| [`BLUSA-Component-Tests/web`](BLUSA-Component-Tests/web) | Web page |
+| [`BLUSA-Component-Tests/examples`](BLUSA-Component-Tests/examples) | Separate tests for each component |
+| [`Blusa_report.pdf`](Blusa_report.pdf) | Seminar report |
+
+Some of the component tests were written for the LOLIN S3 (ESP32-S3), the board
+used at the start of the project. Each sketch states its board and pins.
+
+## Test status
+
+| Test | Result |
+| --- | --- |
+| Entry with a member card, passage and closing | Verified on the model |
+| Same card used again after leaving | Verified on the model |
+| Automatic exit and closing | Verified on the model |
+| Counter after each entry and exit | Verified on the model |
+| Card not registered, car park full | Verified in simulation |
+| Adding and removing members | Verified in simulation |
+
+## Limitations and future work
+
+- **No remote access yet.** The ESP32-H2 has no Wi-Fi, so the page works over
+  USB. The original plan was Wi-Fi monitoring on an ESP32-S3; the page could also
+  be adapted to Bluetooth LE, which the ESP32-H2 supports.
+- **The counter does not know which space is occupied**, only how many are.
+- **Card security is basic.** Members are identified by the card number (UID),
+  which can be cloned.
+- **The buzzer** has a pin reserved and its own test, but the complete system
+  does not use it yet.
+
+This is a demonstration model. Ultrasonic sensors alone are not enough to
+guarantee the safety of people or vehicles at a real barrier.
