@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<!--
+  BLUSA - Parking control page
+  Open it in Chrome or Edge with the ESP32-H2 connected by USB and the
+  sistema-completo sketch loaded. It needs no internet and no installation.
+  Only one program can use the USB port: close the Arduino Serial Monitor.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BLUSA Parking</title>
+<style>
+  :root {
+    --ground: #eceeea; --panel: #ffffff; --ink: #1d2321; --soft: #5d6762; --line: #d3d8d3;
+    --asphalt: #2f3634; --paint: #f4f5ef; --free: #1c7a4b; --busy: #b3402e; --focus: #1f5fbf;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.5 "Avenir Next", "Segoe UI", system-ui, sans-serif; }
+  main, header { max-width: 960px; margin: 0 auto; padding: 0 20px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-block: 20px; }
+  h1 { font-size: 22px; margin: 0; }
+  h2 { font-size: 18px; margin: 0 0 12px; }
+  .link { display: flex; align-items: center; gap: 12px; }
+  #linkText { color: var(--soft); }
+  button { font: inherit; font-weight: 600; min-height: 40px; padding: 6px 16px; border-radius: 6px; border: 1px solid var(--ink); background: transparent; color: var(--ink); cursor: pointer; }
+  button.main { background: var(--ink); color: #fff; }
+  button:hover:not(:disabled) { box-shadow: 0 0 0 2px var(--line); }
+  button:disabled { opacity: .4; cursor: default; }
+  button.sure { background: var(--busy); border-color: var(--busy); color: #fff; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  #notice { padding: 10px 14px; border-radius: 6px; background: #fbe6e1; color: #7d2415; margin-bottom: 16px; }
+  #notice.good { background: #dff0e5; color: #14552f; }
+
+  .lot { background: var(--asphalt); color: var(--paint); border-radius: 10px; padding: 24px; display: grid; grid-template-columns: auto 1fr; gap: 20px 40px; align-items: center; }
+  .count strong { display: block; font-size: 96px; line-height: 1; font-variant-numeric: tabular-nums; }
+  .count span { font-size: 18px; }
+  #bays { display: flex; border-left: 4px solid var(--paint); min-width: 0; }
+  .bay { flex: 1; min-width: 0; height: 150px; border-right: 4px solid var(--paint); display: grid; place-items: center; }
+  .bay svg { width: 58%; max-width: 62px; height: 122px; }
+  .bay.free::after { content: "P"; font-size: 40px; font-weight: 700; opacity: .35; }
+  .fix { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; border-top: 1px solid #56605c; padding-top: 16px; }
+  .fix button { border-color: var(--paint); color: var(--paint); min-width: 44px; }
+
+  .status { display: grid; grid-template-columns: repeat(3, 1fr); margin: 16px 0 32px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+  .status div { padding: 12px 20px; }
+  .status div + div { border-left: 1px solid var(--line); }
+  .status dt { color: var(--soft); font-size: 14px; }
+  .status dd { margin: 0; font-weight: 600; }
+  .bad { color: var(--busy); }
+
+  .columns { display: grid; grid-template-columns: 3fr 2fr; gap: 32px; padding-bottom: 48px; align-items: start; }
+  .columns > * { min-width: 0; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  #members li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+  #members b { display: block; overflow-wrap: anywhere; }
+  .uid { font: 14px ui-monospace, Menlo, Consolas, monospace; color: var(--soft); }
+  form { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px; margin-bottom: 32px; }
+  label { display: block; font-weight: 600; margin-bottom: 4px; }
+  input { font: inherit; width: 100%; min-height: 42px; padding: 6px 10px; border: 1px solid #8a938e; border-radius: 6px; background: #fff; color: var(--ink); margin-bottom: 14px; }
+  .card { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+  #log li { display: flex; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+  time { color: var(--soft); font-variant-numeric: tabular-nums; flex: none; }
+  .empty { color: var(--soft); margin: 0; }
+  @media (max-width: 720px) {
+    .columns { grid-template-columns: 1fr; }
+    .lot { grid-template-columns: 1fr; padding: 20px; }
+    .status div { padding: 10px 12px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>BLUSA Parking</h1>
+  <div class="link">
+    <span id="linkText" role="status">Not connected</span>
+    <button id="connect" class="main" type="button">Connect</button>
+  </div>
+</header>
+
+<main>
+  <div id="notice" role="alert" hidden></div>
+
+  <section class="lot" aria-label="Free spaces">
+    <div class="count"><strong id="free">–</strong><span id="freeText">free spaces</span></div>
+    <div id="bays" aria-hidden="true"></div>
+    <div class="fix">
+      <span>Count wrong? Occupied spaces:</span>
+      <button id="less" type="button" aria-label="One occupied space less" disabled>−</button>
+      <strong id="occupied">–</strong>
+      <button id="more" type="button" aria-label="One occupied space more" disabled>+</button>
+    </div>
+  </section>
+
+  <dl class="status">
+    <div><dt>Entry barrier</dt><dd id="entry">–</dd></div>
+    <div><dt>Exit barrier</dt><dd id="exit">–</dd></div>
+    <div><dt>Card reader</dt><dd id="nfc">–</dd></div>
+  </dl>
+
+  <div class="columns">
+    <section>
+      <h2>Members <span id="total"></span></h2>
+      <ul id="members"></ul>
+      <p id="noMembers" class="empty">Connect the board to see the members.</p>
+    </section>
+
+    <div>
+      <form id="add">
+        <h2>Add a member</h2>
+        <label for="name">Name</label>
+        <input id="name" autocomplete="off" maxlength="32">
+        <label id="cardLabel">Card</label>
+        <div class="card" aria-labelledby="cardLabel">
+          <span id="card" class="uid" role="status">Not read yet</span>
+          <button id="scan" type="button" disabled>Read card</button>
+        </div>
+        <button id="save" class="main" disabled>Add member</button>
+      </form>
+      <section>
+        <h2>Activity</h2>
+        <ul id="log"></ul>
+        <p id="noLog" class="empty">Entries and exits will appear here.</p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const CAR = '<svg viewBox="0 0 60 120"><rect x="4" y="4" width="52" height="112" rx="16" fill="#d8dcd4"/>' +
+  '<path d="M12 38q18-12 36 0l-4 14H16z" fill="#2f3634"/><path d="M16 88h28l4 12q-18 8-36 0z" fill="#2f3634"/>' +
+  '<rect x="14" y="56" width="32" height="28" rx="4" fill="#c3c9c0"/></svg>';
+
+let port = null, writer = null, reader = null;
+let state = null;      // last state sent by the board
+let newCard = null;    // UID read for the new member
+let adding = false;    // waiting for the board to confirm the new member
+let noticeTimer;
+
+// ---------- Screen ----------
+function notice(text, good = false) {
+  clearTimeout(noticeTimer);
+  $('notice').textContent = text;
+  $('notice').className = good ? 'good' : '';
+  $('notice').hidden = !text;
+  if (good) noticeTimer = setTimeout(() => $('notice').hidden = true, 4000);
+}
+
+function log(text) {
+  const li = document.createElement('li'), time = document.createElement('time'), span = document.createElement('span');
+  time.textContent = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  span.textContent = text;
+  li.append(time, span);
+  $('log').prepend(li);
+  while ($('log').children.length > 12) $('log').lastChild.remove();
+  $('noLog').hidden = true;
+}
+
+function updateForm() {
+  $('scan').disabled = !state;
+  $('scan').textContent = state?.scanning ? 'Cancel' : newCard ? 'Read again' : 'Read card';
+  $('card').textContent = state?.scanning ? 'Tap the card on the reader…' : newCard || 'Not read yet';
+  $('save').disabled = !state || state.scanning || adding || !newCard || !$('name').value.trim();
+}
+
+const capital = text => text[0].toUpperCase() + text.slice(1);
+
+function showState() {
+  const on = !!state;
+  const free = on ? state.capacity - state.occupied : 0;
+  $('free').textContent = on ? free : '–';
+  $('freeText').textContent = !on ? 'free spaces' : free === 0 ? `free, parking full` : `free of ${state.capacity} spaces`;
+  $('occupied').textContent = on ? state.occupied : '–';
+  $('less').disabled = !on || state.occupied === 0;
+  $('more').disabled = !on || free === 0;
+  $('bays').innerHTML = Array.from({ length: on ? state.capacity : 4 }, (_, i) =>
+    on && i < state.occupied ? `<div class="bay">${CAR}</div>` : '<div class="bay free"></div>').join('');
+  $('entry').textContent = !on ? '–' : state.waiting ? (free ? 'Car waiting for card' : 'Car waiting, full') : capital(state.entry);
+  $('exit').textContent = on ? capital(state.exit) : '–';
+  $('nfc').textContent = !on ? '–' : state.nfc ? 'Ready' : 'Not responding';
+  $('nfc').className = on && !state.nfc ? 'bad' : '';
+  updateForm();
+}
+
+function showMembers(message) {
+  $('total').textContent = `(${message.members.length})`;
+  $('noMembers').hidden = message.members.length > 0;
+  $('noMembers').textContent = 'No members yet. Add the first one with its card.';
+  $('members').replaceChildren(...message.members.map(member => {
+    const li = document.createElement('li'), info = document.createElement('div');
+    const name = document.createElement('b'), uid = document.createElement('span'), button = document.createElement('button');
+    name.textContent = member.name;
+    uid.textContent = member.uid;
+    uid.className = 'uid';
+    button.type = 'button';
+    button.textContent = 'Remove';
+    button.setAttribute('aria-label', `Remove ${member.name}`);
+    const reset = () => { button.className = ''; button.textContent = 'Remove'; };
+    button.onclick = () => {
+      if (button.className) { button.disabled = true; return send(`DEL ${member.uid}`); }
+      button.className = 'sure';  // the second click removes the member
+      button.textContent = 'Confirm removal';
+      setTimeout(reset, 4000);
+    };
+    button.onblur = reset;
+    info.append(name, uid);
+    li.append(info, button);
+    return li;
+  }));
+}
+
+function setLink(text, connected) {
+  $('linkText').textContent = text;
+  $('connect').textContent = connected ? 'Disconnect' : 'Connect';
+  $('connect').className = connected ? '' : 'main';
+}
+
+// ---------- Messages from the board ----------
+function receive(line) {
+  if (line[0] !== '@') return;  // plain text for the Serial Monitor
+  let message;
+  try { message = JSON.parse(line.slice(1)); } catch { return; }  // cut line
+  if (message.type === 'state') {
+    const first = !state, wasScanning = state?.scanning;
+    state = message;
+    if (first) { setLink('Connected', true); notice(''); }
+    if (wasScanning && !state.scanning && !newCard && !cancelled) notice('No card was read. Press “Read card” and try again.');
+    showState();
+  } else if (message.type === 'members') {
+    showMembers(message);
+  } else if (message.type === 'card') {
+    if (message.name) {
+      cancelled = true;  // answered: do not report it as "no card"
+      notice(`This card already belongs to ${message.name}.`);
+    } else {
+      newCard = message.uid;
+      notice('');
+      if (!$('name').value.trim()) $('name').focus();
+    }
+    updateForm();
+  } else if (message.type === 'ok') {
+    notice(message.message, true);
+    if (adding) { newCard = null; $('name').value = ''; }
+    adding = false;
+    updateForm();
+  } else if (message.type === 'error') {
+    adding = false;
+    notice(message.message + '.');
+    updateForm();
+  } else if (message.type === 'event') {
+    log({
+      granted: `Access granted: ${message.name}`,
+      denied: `Access denied: card ${message.uid}`,
+      entry: 'A car has entered',
+      exit: 'A car has left',
+    }[message.event] ?? message.event);
+  }
+}
+let cancelled = false;
+
+// ---------- USB ----------
+async function send(line) {
+  try { await writer.write(new TextEncoder().encode(line + '\n')); }
+  catch { notice('The command could not be sent. Check the USB cable.'); }
+}
+
+async function open(chosen) {
+  if (port) return;
+  port = chosen;
+  setLink('Connecting…', true);
+  try {
+    await port.open({ baudRate: 115200 });
+  } catch {
+    port = null;
+    setLink('Not connected', false);
+    notice('The USB port is busy. Close the Arduino Serial Monitor and press Connect again.');
+    return;
+  }
+  writer = port.writable.getWriter();
+  // Ask until the board answers: it may be starting up.
+  let tries = 0;
+  const ask = setInterval(() => {
+    if (state) return clearInterval(ask);
+    if (++tries === 8) notice('The board does not answer. Check that it has the sistema-completo program loaded.');
+    send('GET');
+  }, 1000);
+  send('GET');
+
+  const decoder = new TextDecoder();
+  let pending = '';
+  try {
+    reader = port.readable.getReader();
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      const lines = (pending + decoder.decode(value, { stream: true })).split('\n');
+      pending = lines.pop();
+      lines.forEach(line => receive(line.trim()));
+    }
+  } catch {
+    notice('The board was disconnected. Check the USB cable.');
+  }
+  clearInterval(ask);
+  try { reader.releaseLock(); writer.releaseLock(); await port.close(); } catch { /* already unplugged */ }
+  port = writer = reader = state = newCard = null;
+  adding = false;
+  setLink('Not connected', false);
+  showState();
+}
+
+$('connect').onclick = async () => {
+  if (port) return reader?.cancel();
+  let chosen;
+  try { chosen = await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x303a }] }); }
+  catch { return; }  // the person closed the list
+  notice('');
+  open(chosen);
+};
+$('less').onclick = () => send(`OCC ${state.occupied - 1}`);
+$('more').onclick = () => send(`OCC ${state.occupied + 1}`);
+$('scan').onclick = () => {
+  cancelled = state.scanning;
+  if (!state.scanning) { newCard = null; notice(''); }
+  send(state.scanning ? 'STOP' : 'SCAN');
+};
+$('name').oninput = () => {
+  // The board keeps 32 bytes, and accented letters use two.
+  while (new TextEncoder().encode($('name').value).length > 32) $('name').value = $('name').value.slice(0, -1);
+  updateForm();
+};
+$('add').onsubmit = event => {
+  event.preventDefault();
+  if ($('save').disabled) return;
+  adding = true;
+  updateForm();
+  send(`ADD ${newCard} ${$('name').value.trim()}`);
+};
+
+showState();
+if (!navigator.serial) {
+  $('connect').disabled = true;
+  notice('This browser cannot use the USB port. Open this page in Chrome or Edge on a computer.');
+} else {
+  // Reconnect by itself when the browser already has permission.
+  navigator.serial.addEventListener('connect', event => open(event.target));
+  navigator.serial.getPorts().then(ports => ports[0] && open(ports[0]));
+}
+</script>
+</body>
+</html>
